@@ -1,0 +1,5 @@
+subset,val_accuracy
+all,0.97283950617284
+no_pitch,0.935802469135802
+no_mfcc,0.925925925925926
+no_mfcc_no_pitch,0.891358024691358

@@ -75,9 +75,12 @@ cfg.f0_max_hz = 500;                       % highest searched pitch (Hz)
 cfg.voicing_acf_threshold = 0.30;          % normalized ACF peak >= this
 cfg.voicing_rms_threshold = 0.01;          % frame RMS must be above this
 cfg.pitch_octave_ratio   = 0.90;           % take half-lag if this close to peak
+cfg.pitch_tone_bw_hz     = 30;             % bandwidth used by the above-range guard (Hz)
+cfg.pitch_tone_energy_fraction = 0.50;     % pure-tone test: fraction of energy near one line
 
 %% Feature vector and classes --------------------------------------------
 cfg.N_FEATURES = 63;                       % fixed length, see DECISIONS.md
+cfg.model_version = 1;                     % stored in models/classifier.mat
 cfg.classes    = {'speech', 'music', 'noise'};   % fixed order everywhere
 
 % Human-readable names in the same fixed order as the 63 features. Used in
@@ -142,6 +145,8 @@ cfg.svm_kernel     = 'rbf';
 cfg.mlp_layers     = [64, 32];
 cfg.accuracy_gate  = 0.75;                 % hard gate on clean test accuracy
 cfg.accuracy_target = 0.85;                % target to aim for
+cfg.mlp_epochs      = 1000;                % training epochs for the MLP
+cfg.lssvm_lambda    = 1e-3;                % ridge term of the kernel least-squares SVM
 
 %% Paths ------------------------------------------------------------------
 % Actual layout in data/raw, verified on 2026-12-11 (DECISIONS.md section 3).

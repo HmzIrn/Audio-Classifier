@@ -104,14 +104,14 @@ end
 ## Sprint 2 — Pitch, classifier, evaluation  (Day 2)
 
 ### Tasks
-- [ ] `src/pitch_autocorr.m` (primary) and `src/pitch_cepstrum.m` (comparison) per DECISIONS: frame 40 ms, hop 10 ms, search 60-500 Hz, voicing rule. Return `f0` per frame (0 when unvoiced) and voiced flags.
-- [ ] `src/pitch_shift.m`: finalize the pitch shifter.
-- [ ] Update `extract_features.m` entries 61-63 with the autocorrelation pitch stats; re-run `s02_extract_features.m`.
-- [ ] `src/train_models.m`: SVM baseline and MLP; train-only standardization; select by validation accuracy; save `models/classifier.mat` (also save the other model for the report).
-- [ ] `src/predict_clip.m`, `src/metrics.m` (accuracy, confusion matrix, per-class P/R/F1).
-- [ ] `scripts/s03_train.m`, `scripts/s04_evaluate.m`: writes `results/tables/clean_metrics.csv`, `results/figures/confusion_svm.png`, `confusion_mlp.png`.
-- [ ] Pitch comparison experiment: autocorrelation vs cepstrum vs MATLAB `pitch` (if present) on synthetic tones at SNR 20/10/0 dB and on a few speech clips; save table and figure to `results/`.
-- [ ] Ablation: accuracy with and without pitch features, and with and without MFCC, on validation. Save table.
+- [x] `src/pitch_autocorr.m` (primary) and `src/pitch_cepstrum.m` (comparison) per DECISIONS: frame 40 ms, hop 10 ms, search 60-500 Hz, voicing rule. Return `f0` per frame (0 when unvoiced) and voiced flags.
+- [x] `src/pitch_shift.m`: finalize the pitch shifter. (Phase vocoder; see the Change log.)
+- [x] Update `extract_features.m` entries 61-63 with the autocorrelation pitch stats; re-run `s01_build_dataset.m` and `s02_extract_features.m` (augmented clips use the new shifter).
+- [x] `src/train_models.m`: SVM baseline and MLP; train-only standardization; select by validation accuracy; save `models/classifier.mat` (also save the other model for the report). (Documented fallbacks used because the Statistics toolbox is missing; see the Change log.)
+- [x] `src/predict_clip.m`, `src/metrics.m` (accuracy, confusion matrix, per-class P/R/F1). (`predict_features.m` is the shared batch path.)
+- [x] `scripts/s03_train.m`, `scripts/s04_evaluate.m`: writes `results/tables/clean_metrics.csv`, `results/figures/confusion_svm.png`, `confusion_mlp.png`.
+- [x] Pitch comparison experiment: autocorrelation vs cepstrum vs MATLAB `pitch` (if present) on synthetic tones at SNR 20/10/0 dB and on a few speech clips; save table and figure to `results/`. (Audio Toolbox absent, so MATLAB `pitch` is skipped.)
+- [x] Ablation: accuracy with and without pitch features, and with and without MFCC, on validation. Save table.
 - [ ] [HUMAN] Write theory notes: autocorrelation and cepstrum pitch, MFCC derivation steps and why mel scale, why standardize, what the confusion matrix says. Explain one wrong prediction.
 
 ### Unit tests: `tests/sprint2/`

@@ -1,0 +1,11 @@
+file,true,predicted,confidence
+music_test_00129_aug0.wav,music,noise,0.399007312561882
+music_test_00068_aug0.wav,music,speech,0.40029056600982
+music_test_00066_aug0.wav,music,noise,0.439745605087302
+noise_test_00096_aug0.wav,noise,music,0.487699796794518
+noise_test_00095_aug0.wav,noise,music,0.492937324462401
+noise_test_00007_aug0.wav,noise,music,0.509521634869527
+noise_test_00076_aug0.wav,noise,music,0.510689261220814
+music_test_00043_aug0.wav,music,noise,0.532247064295307
+music_test_00004_aug0.wav,music,noise,0.559718069257915
+noise_test_00008_aug0.wav,noise,music,0.581989379234159

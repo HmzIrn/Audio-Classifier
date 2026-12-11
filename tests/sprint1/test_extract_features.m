@@ -51,10 +51,14 @@ relative_change = norm(f_on - f_clean) / max(norm(f_clean), eps);
 verifyLessThan(testCase, relative_change, 0.05);
 end
 
-function testPitchEntriesAreZeroForNow(testCase)
+function testPitchEntriesAreFinite(testCase)
+% Sprint 2 replaced the zero placeholder with real pitch statistics (see the
+% DECISIONS.md Change log). The 440 Hz clip must now report a pitch near 440.
 cfg = testCase.TestData.cfg;
 f = extract_features(make_fixed_clip(cfg), cfg);
-verifyEqual(testCase, f(61:63), [0, 0, 0]);
+verifyTrue(testCase, all(isfinite(f(61:63))));
+verifyGreaterThan(testCase, f(61), 0);
+verifyGreaterThan(testCase, f(63), 0.5);
 end
 
 function testGoldenVector(testCase)

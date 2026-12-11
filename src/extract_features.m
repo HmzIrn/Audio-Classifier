@@ -52,8 +52,17 @@ f(57)    = mean(ff.log_energy);
 f(58)    = std(ff.log_energy);
 f(59)    = mean(ff.centroid);
 f(60)    = std(ff.centroid);
-% TODO sprint2: replace entries 61-63 with pitch features.
-f(61:63) = 0;
+
+% Pitch statistics over the voiced frames only (DECISIONS.md section 2).
+% f0 is 0 for unvoiced frames, so the mean and std use just the frames where
+% the autocorrelation says a period exists. A clip with no voiced frame gets
+% zeros, never NaN.
+[f0, voiced] = pitch_autocorr(x, cfg);
+if any(voiced)
+    f(61) = mean(f0(voiced));
+    f(62) = std(f0(voiced));
+end
+f(63) = mean(voiced);
 end
 
 function D = delta_mfcc(C, window)

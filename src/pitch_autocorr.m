@@ -45,12 +45,17 @@ peak = nacf(:, lag_min + 1:lag_max + 1);
 [peak_value, offset] = max(peak, [], 2);
 lag = lag_min + offset - 1;
 
+% A pure tone above the searched range repeats faster than lag_min. It has no
+% in-range fundamental, so mark those frames unvoiced instead of reporting a
+% subharmonic.
+above = tone_above_range(spectrum(:, 1:nfft / 2 + 1), nfft, cfg);
+
 rms_frame = sqrt(mean(frames .^ 2, 2));
 f0 = zeros(n_frames, 1);
 voiced = false(n_frames, 1);
 
 for k = 1:n_frames
-    if rms_frame(k) <= cfg.voicing_rms_threshold || ...
+    if rms_frame(k) <= cfg.voicing_rms_threshold || above(k) || ...
             peak_value(k) < cfg.voicing_acf_threshold
         continue;
     end

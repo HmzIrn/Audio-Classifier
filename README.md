@@ -20,11 +20,14 @@ that release.
 
 | Toolbox | Needed? | Used for |
 |---|---|---|
-| Signal Processing Toolbox | **Required** | resampling, `butter`/`sosfilt`, `freqz`, `stft`/`istft` |
-| Statistics and Machine Learning Toolbox | **Required** | `fitcecoc`, `fitcnet`, `kstest2`, `gamrnd` |
+| Signal Processing Toolbox | **Required** | resampling, `butter`/`sosfilt`, `freqz` |
+| Statistics and Machine Learning Toolbox | Required by `DECISIONS.md`, not installed on the development machine | `fitcecoc`, `fitcnet`, `kstest2`, `gamrnd`; the code falls back to a kernel least-squares SVM and `patternnet` when it is missing |
+| Deep Learning Toolbox | Required only for the fallback MLP | `patternnet`, `train` |
 | Audio Toolbox | Optional | cross-check only: `mfcc`, `pitch`, `shiftPitch` |
 
-The core pipeline must run without the Audio Toolbox.
+The core pipeline must run without the Audio Toolbox. On the development
+machine the Statistics toolbox is absent, so `train_models` uses the fallbacks
+described in the `DECISIONS.md` Change log.
 
 ## How to run
 
@@ -70,15 +73,19 @@ report/         report sources
 
 ## Status
 
-Agent work for Sprint 0 (bootstrap) and Sprint 1 (data, preprocessing, features)
-is complete. Sprint 1 produced:
+Agent work for Sprint 0 (bootstrap), Sprint 1 (data, preprocessing, features)
+and Sprint 2 (pitch, classifier, evaluation) is complete. Sprint 1 produced:
 
 - `data/labels.csv` — 4590 rows (2700 clean clips + 1890 augmented training copies)
 - `data/features.mat` — X is 4590 x 63, with `y`, `split`, `source_file`, `filepath`, `aug`, `feature_names`, `config_snapshot`
 - `tests/golden/golden_features.mat` — golden feature vector (human review pending)
+- `tests/golden/golden_features_sprint1.mat` — the old vector with zero pitch entries
 - `results/figures/sprint1_*.png` — waveform/spectrum, filter response, before/after filtering
 
+Sprint 2 adds pitch features (entries 61-63), the phase-vocoder pitch shifter,
+the SVM and MLP models, clean test metrics, the pitch comparison and the
+ablation table. See `STATUS.md` for the exact artifacts and test counts.
+
 All Sprint 1 unit tests pass (39 tests, 0 failed, 0 incomplete). Remaining
-[HUMAN] items: review the golden file, review the generated figures, and write
-the theory notes. Pitch features (entries 61-63) are still zeros until Sprint 2.
-Sprint 2 (pitch + classifier) has not started.
+[HUMAN] items: review the golden file, review the figures, write the theory
+notes and the report, and prepare the viva.
