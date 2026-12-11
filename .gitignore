@@ -1,0 +1,6 @@
+# Raw and processed datasets are never committed (DECISIONS.md rule 1.5).
+data/raw/
+data/processed/
+
+# MATLAB autosave files.
+*.asv
