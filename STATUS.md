@@ -125,6 +125,13 @@ limitation; training on noisy copies would be the next improvement.
   says noise is added only in the robustness tests; this is a labelled extra
   (see the DECISIONS.md Change log).
 
+## Repo cleanup
+
+- 2026-12-11: cleanup done. Removed the leftover `tiny/` smoke-test output
+  (gitignored; `run_all` rebuilds it). No other file deleted. Tests after
+  cleanup: `run_sprint(1)` 39, `run_sprint(2)` 23, `run_sprint(3)` 23
+  passed, 0 failed. Commit `e5b9cc5`.
+
 ## Remaining (human)
 
 - Review the golden vector and figures, write theory notes and the report,
