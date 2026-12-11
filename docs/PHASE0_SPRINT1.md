@@ -241,11 +241,14 @@ the same length as the input and no phase delay. The passband magnitude stays
 near 1. This is still LTI filtering: the magnitude response decides which
 frequencies are kept.
 
-**Why not `filtfilt`?** `filtfilt` on this 8th-order SOS was numerically
-unstable in R2024b: a 1 kHz sine came out with an RMS gain of about **426**
-instead of 1. The padded forward-backward `sosfilt` gives a stable unit
-passband and keeps the zero-phase property. This change is recorded in the
-`DECISIONS.md` Change log.
+**Why not `filtfilt`?** `filtfilt` does not take an SOS matrix. The observed
+RMS gain of about **426** came from calling `filtfilt(f.sos, f.g, x)`: the SOS
+matrix became the numerator `b` and the scalar gain became the denominator `a`,
+which is not a valid filter description. A correct transfer-function call
+(`filtfilt(sos2tf(f.sos, f.g))`) gives unit passband gain, so `filtfilt` itself
+is not unstable here. We keep the padded forward-backward `sosfilt` because it
+uses the numerically stable SOS form directly and still cancels phase. The
+corrected diagnosis is recorded in the `DECISIONS.md` Change log.
 
 ### 3.4 Framing (`src/frame_signal.m`)
 
@@ -955,7 +958,7 @@ markers. They are **not callable functions yet**.
 | Amplitude invariance failed by ~3e-5 on ZCR due to sign flips at zero | Added `cfg.zcr_threshold = 1e-11` and ignored numerical zeros | No; tolerance stayed 1e-6 |
 | `left:center - left` was parsed as a colon range | Wrapped as `((left:center) - left)` | No |
 | −12 semitone pitch shift produced a 240 Hz OLA sideband | Exact octaves use direct trim/pad; general shifts use OLA | No; target stayed 220 Hz ± 5% |
-| `filtfilt` on the 8th-order SOS had RMS gain ≈ 426 | Padded forward-backward `sosfilt` | No; passband ratio stayed [0.98, 1.02] |
+| `filtfilt(sos, g, x)` treated the SOS matrix as numerator `b` and gave RMS gain ≈ 426 | Padded forward-backward `sosfilt` (the correct SOS zero-phase form) | No; passband ratio stayed [0.98, 1.02] |
 | `labels.csv` string array was 3 x 1 vs 1 x 3 in the class check | Transposed the actual value | No |
 | Figure script added a row vector to a column vector (17.2 GB request) | `t = t(:)` before addition | No |
 | `audiowrite` clipped augmented clips | Normalize to 0.99 before writing | No; features are gain-invariant |
@@ -990,7 +993,7 @@ single source of truth.
 | 2026-12-11 | Short noise clips (< 3 s) concatenate random clips from the same class and same fold, seeded, until 3.0 s; 25% zero-pad limit | UrbanSound8K clips are 0.05–4.04 s; same fold preserves the split |
 | 2026-12-11 | LibriSpeech split changed from file-level to speaker-level (28/6/6 of 40 speakers); music stays file-level | Prevent speaker leakage |
 | 2026-12-11 | `labels.csv` `source_file` for concatenated clips is a semicolon-separated list of every source; `features.mat` also stores `filepath` and `config_snapshot` | A joined clip has several sources; one filename would hide provenance |
-| 2026-12-11 | Band-pass stays zero-phase but uses forward-backward `sosfilt` with reflection padding instead of `filtfilt` | `filtfilt` was numerically unstable on the 8th-order SOS (RMS gain ≈ 426) |
+| 2026-12-11 | Band-pass stays zero-phase but uses forward-backward `sosfilt` with reflection padding instead of `filtfilt` | `filtfilt(sos, g, x)` passed an SOS matrix as numerator `b` and gave RMS gain ≈ 426; the implementation is kept because `sosfilt` uses the stable SOS form |
 
 ### 8.2 Implementation changelog
 
@@ -1011,7 +1014,7 @@ Chronological summary of the work done in Phase 0 and Sprint 1. Dates are
 | 10 | Data decision | Changed speech split to whole-speaker 70/15/15 | Prevent speaker leakage |
 | 11 | Features | Implemented `load_audio.m` and 5 tests | Loading contract |
 | 12 | Features | Implemented `design_filters.m` / `apply_bandpass.m` and 4 tests | Band-pass contract |
-| 13 | Filter fix | Discovered `filtfilt` RMS gain ≈ 426; replaced with reflection-padded forward-backward `sosfilt`; logged the decision | Stability |
+| 13 | Filter fix | Discovered `filtfilt(sos, g, x)` gave RMS gain ≈ 426 because an SOS matrix was passed as `b`; kept reflection-padded forward-backward `sosfilt`; logged the corrected diagnosis | Valid SOS filtering |
 | 14 | Features | Implemented `frame_signal.m`, `frame_features.m` and 3 tests | Time/spectrum statistics |
 | 15 | Feature fix | Changed the spectral centroid to power weighting (581 Hz → ≈440 Hz for a 440 Hz tone) | Test accuracy |
 | 16 | Feature fix | Added `zcr_threshold = 1e-11` and zero-ignoring ZCR to make the feature gain-invariant | Amplitude invariance |
@@ -1040,7 +1043,7 @@ Chronological summary of the work done in Phase 0 and Sprint 1. Dates are
 | 39 | Docs | Rebuilt the README from the Sprint 0 stub to Sprint 1 status, run order and artifacts | Handoff |
 | 40 | Path fix | Changed `startup.m` from `genpath(pwd)` to code-only folders | Avoid adding thousands of data folders |
 | 41 | Quality | Ran `checkcode` on all 41 `.m` files; removed obsolete suppressions and an unused variable | Zero messages |
-| 42 | Docs | Fixed stale references to `filtfilt`, the `y` type and `load_audio` padding | Documentation accuracy |
+| 42 | Docs | Fixed stale references to `filtfilt`, the `y` type and `load_audio` padding; corrected the filter diagnosis in the Change log | Documentation accuracy |
 
 ### 8.3 Documentation changes
 

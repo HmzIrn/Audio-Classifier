@@ -44,7 +44,7 @@ read -> mono -> resample to fs -> fix length -> zero-mean + peak normalize
 | FFT size | 512 |
 | Mel bands | 40 triangular filters, 0 Hz to fs/2, mel = 2595*log10(1+f/700) |
 | MFCC | 13 coefficients, c1..c13 (c0 dropped), DCT-II of log mel energies (natural log, +eps) |
-| Band-pass filter | Butterworth order 4, passband 80 Hz to 7000 Hz, built with `butter` and converted to second-order sections, applied zero-phase as a forward-backward `sosfilt` with reflection padding (`filtfilt` was numerically unstable on this SOS) |
+| Band-pass filter | Butterworth order 4, passband 80 Hz to 7000 Hz, built with `butter` and converted to second-order sections, applied zero-phase as a forward-backward `sosfilt` with reflection padding (`filtfilt` expects transfer-function vectors, not an SOS matrix; the earlier 426 gain was a bad call, not instability) |
 | Random seed | 42 |
 | Class labels, fixed order | `{'speech','music','noise'}` |
 
@@ -217,4 +217,4 @@ y_n    = add_noise(x, snr_db, model, m, cfg)                 % model in {'gaussi
 | 2026-12-11 | Short noise clips (< 3 s) are now concatenated from random clips of the same class and same fold, seeded, until 3.0 s; the 25% zero-pad limit applies | UrbanSound8K clips are 0.05-4.04 s, so many are too short to fill a 3 s segment alone; same fold keeps the split intact | agent |
 | 2026-12-11 | LibriSpeech split changed from file-level to speaker-level (whole speakers shuffled 70/15/15, about 28/6/6 of 40); music stays file-level | Prevent speaker leakage between train, validation and test | agent |
 | 2026-12-11 | `labels.csv` `source_file` for a concatenated clip is a semicolon-separated list of every source filename; `test_labels_split.m` checks each part for leakage. `features.mat` also stores `filepath` and `config_snapshot` | Concatenated noise and speech clips have several sources; one filename would hide provenance and make the leakage test incomplete | agent |
-| 2026-12-11 | Band-pass stays zero-phase but is now applied with a forward-backward `sosfilt` plus reflection padding instead of `filtfilt` | `filtfilt` on the 8th-order band-pass SOS was numerically unstable in R2024b (RMS gain about 426 instead of 1); the padded forward-backward form keeps zero phase and unit passband gain | agent |
+| 2026-12-11 | Band-pass stays zero-phase but is applied with a forward-backward `sosfilt` plus reflection padding instead of `filtfilt` | Diagnosis corrected: `filtfilt` was not numerically unstable. The observed RMS gain of 426 came from calling `filtfilt(sos, g, x)`, which passes an SOS matrix as numerator `b` and the scalar gain as denominator `a`; `filtfilt` expects transfer-function vectors. `g * sosfilt(sos, x)` forward-backward gives unit passband gain. The padded `sosfilt` remains the implementation because it uses the stable SOS form directly | agent |

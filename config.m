@@ -56,7 +56,8 @@ cfg.delta_window = 2;
 
 %% Band-pass filter -------------------------------------------------------
 % Removes DC/rumble below 80 Hz and hiss above 7 kHz before feature
-% extraction. Butterworth order 4, applied zero-phase with filtfilt.
+% extraction. Butterworth order 4, applied zero-phase as a forward-backward
+% sosfilt with reflection padding (see apply_bandpass.m).
 cfg.use_filter = true;                     % master switch for the band-pass
 cfg.bp_order   = 4;                        % Butterworth order
 cfg.bp_low_hz  = 80;                       % lower passband edge (Hz)
@@ -73,6 +74,7 @@ cfg.f0_min_hz = 60;                        % lowest searched pitch (Hz)
 cfg.f0_max_hz = 500;                       % highest searched pitch (Hz)
 cfg.voicing_acf_threshold = 0.30;          % normalized ACF peak >= this
 cfg.voicing_rms_threshold = 0.01;          % frame RMS must be above this
+cfg.pitch_octave_ratio   = 0.90;           % take half-lag if this close to peak
 
 %% Feature vector and classes --------------------------------------------
 cfg.N_FEATURES = 63;                       % fixed length, see DECISIONS.md
@@ -104,6 +106,10 @@ cfg.aug_copies           = 1;              % extra copies per training clip
 cfg.aug_gain_db          = 6;              % random gain in +/-6 dB
 cfg.aug_shift_s          = 0.5;            % circular shift in +/-0.5 s
 cfg.aug_pitch_semitones  = 2;              % pitch shift in +/-2 semitones
+
+% Phase-vocoder settings used when pitch_shift must keep the clip length.
+cfg.pitch_stretch_window_ms = 40;          % analysis window (ms)
+cfg.pitch_stretch_overlap   = 0.75;        % 75% overlap between frames
 
 %% Dataset and split rules ------------------------------------------------
 % At most 900 clips per class, balanced. Tiny mode is the quick smoke test.
