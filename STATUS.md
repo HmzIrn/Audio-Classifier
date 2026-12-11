@@ -106,6 +106,25 @@ limitation; training on noisy copies would be the next improvement.
 - `run_sprint(3)`: 23 passed, 0 failed (classify_audio 5, demo parity 1,
   noise models 9, package 5, robustness 3).
 
+## Optional extension (new files only)
+
+- Clean test accuracy of the saved MLP with the band-pass OFF (same model, no
+  retraining, no noise): **0.9160**. With the filter ON it is 0.9778. The row
+  is `snr_db = Inf`, `use_filter = 0` in
+  `results/tables/noise_robustness_with_clean.csv` (51 rows; the 50 Sprint 3
+  rows are copied unchanged).
+- Noise-augmented MLP: one noisy copy per TRAIN row (clean and augmented
+  copies, never validation or test), random model, random m, SNR uniform in
+  [-5, 20] dB, seeded. Saved as `models/model_mlp_noiseaug.mat`; the clean
+  model is untouched. Clean test accuracy **0.9654** (validation 0.9654).
+- Robustness, band-pass ON (`results/tables/noise_robustness_noiseaug.csv`,
+  25 rows): 20 dB 0.9595, 10 dB 0.9610, 5 dB 0.9477, 0 dB 0.9220, -5 dB
+  0.8469 (mean over the 5 noise models). The clean model at -5 dB is 0.3333.
+  Figure: `results/figures/accuracy_vs_snr_noiseaug.png`.
+- No existing result file or the clean model was changed. The contract still
+  says noise is added only in the robustness tests; this is a labelled extra
+  (see the DECISIONS.md Change log).
+
 ## Remaining (human)
 
 - Review the golden vector and figures, write theory notes and the report,

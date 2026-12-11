@@ -182,6 +182,18 @@ cfg.golden_features_mat = fullfile(cfg.root, 'tests', 'golden', 'golden_features
 cfg.clean_metrics_csv   = fullfile(cfg.tables_dir, 'clean_metrics.csv');
 cfg.noise_robustness_csv = fullfile(cfg.tables_dir, 'noise_robustness.csv');
 
+% Optional extensions (new files only; the Sprint 3 results stay unchanged).
+% 1) Clean test accuracy with the band-pass OFF, added next to the noise table.
+cfg.noise_robustness_clean_csv = fullfile(cfg.tables_dir, 'noise_robustness_with_clean.csv');
+% 2) MLP trained with one noisy copy per training row. A labelled extra, not
+%    the pipeline default: noise normally appears only in the robustness tests.
+cfg.model_mlp_noiseaug_file = fullfile(cfg.models_dir, 'model_mlp_noiseaug.mat');
+cfg.noise_aug_snr_min = -5;                % random training SNR range (dB)
+cfg.noise_aug_snr_max = 20;
+% 3) Noise-augmented robustness table and the two-model comparison figure.
+cfg.noise_robustness_noiseaug_csv = fullfile(cfg.tables_dir, 'noise_robustness_noiseaug.csv');
+cfg.noiseaug_figure = fullfile(cfg.figures_dir, 'accuracy_vs_snr_noiseaug.png');
+
 % Tiny smoke-test override. scripts/run_all.m sets this environment variable
 % so s01..s05 write under tiny/ and never touch the real labels, features,
 % models or results. Raw data paths are unchanged.
