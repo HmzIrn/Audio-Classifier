@@ -11,6 +11,12 @@ function s04_evaluate()
 
 cfg = config();
 rng(cfg.seed);
+if ~isfolder(cfg.figures_dir)
+    mkdir(cfg.figures_dir);
+end
+if ~isfolder(cfg.tables_dir)
+    mkdir(cfg.tables_dir);
+end
 S = load(cfg.features_mat);
 is_test = strcmp(S.split, 'test') & S.aug == 0;
 Xtest = S.X(is_test, :);

@@ -4,3 +4,6 @@ data/processed/
 
 # MATLAB autosave files.
 *.asv
+
+# Tiny smoke-test outputs from scripts/run_all.m.
+tiny/

@@ -159,11 +159,13 @@ end
 ## Sprint 3 — Noise robustness, demo, packaging  (Day 3)
 
 ### Tasks
-- [ ] `src/noise_models.m` and `src/add_noise.m`: Gaussian, Rayleigh, Nakagami-m, scaled to the exact target SNR (DECISIONS section 5). Optional block-fading variant if time permits.
-- [ ] `scripts/s05_noise_robustness.m`: test split, SNR in {20, 10, 5, 0, -5} dB, models {gaussian, rayleigh, nakagami m=0.5,1,2}, filter on/off. Writes `results/tables/noise_robustness.csv` and `results/figures/accuracy_vs_snr.png`.
-- [ ] `demo/classify_audio.m`: file path in, label and confidence out; handles any sample rate or channel count; prints a one-line result. Add 8-10 clips to `demo/samples/` (include noisy and one self-recorded).
-- [ ] `scripts/run_all.m`: runs s01..s05 with a `--tiny` style flag (`cfg.tiny = true` uses ~20 clips per class) for a quick smoke test.
-- [ ] Write README: requirements, MATLAB version, how to run, expected outputs, folder map, results summary.
+- [x] `src/noise_models.m` and `src/add_noise.m`: Gaussian, Rayleigh, Nakagami-m, scaled to the exact target SNR (DECISIONS section 5). Optional block-fading variant if time permits.
+- [x] `scripts/s05_noise_robustness.m`: test split, SNR in {20, 10, 5, 0, -5} dB, models {gaussian, rayleigh, nakagami m=0.5,1,2}, filter on/off. Writes `results/tables/noise_robustness.csv` and `results/figures/accuracy_vs_snr.png`.
+- [x] `demo/classify_audio.m`: file path in, label and confidence out; handles any sample rate or channel count; prints a one-line result. Add 8-10 clips to `demo/samples/` (10 test-split clips, 2 noisy; no self-recorded clip).
+- [x] `scripts/run_all.m`: runs s01..s05 with a `--tiny` style flag (`cfg.tiny = true` uses ~20 clips per class) for a quick smoke test.
+- [x] Write README: requirements, MATLAB version, how to run, expected outputs, folder map, results summary.
+- [x] Extra: `scripts/exp_bandlimit.m` gives the 4 kHz low-pass experiment (clean 0.9778, 4 kHz 0.9210).
+- [x] Extra: `tests/sprint3/test_package.m` checks README, file sizes, model fields and that `run_all` tiny mode changes no real file.
 - [ ] [HUMAN] Report (20 marks): introduction, literature (spectrum, filtering, pitch, MFCC, Rayleigh/Nakagami), method with the pipeline diagram, results (clean, noise robustness, pitch comparison, ablation), limitations (dataset mismatch, class definition of noise, small data), conclusion, references, contribution table. Print hard copy.
 - [ ] [HUMAN] Viva prep: each member explains the full pipeline to the others for 10 minutes, then answers 5 questions about code they did not write.
 - [ ] [HUMAN] Package: zip containing code, `models/`, report PDF, README, demo samples. No raw datasets. Test: unzip on another machine, run `demo/classify_audio.m` and `run_all` in tiny mode. Upload to LMS at least a day before the deadline.

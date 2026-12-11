@@ -182,4 +182,23 @@ cfg.golden_features_mat = fullfile(cfg.root, 'tests', 'golden', 'golden_features
 cfg.clean_metrics_csv   = fullfile(cfg.tables_dir, 'clean_metrics.csv');
 cfg.noise_robustness_csv = fullfile(cfg.tables_dir, 'noise_robustness.csv');
 
+% Tiny smoke-test override. scripts/run_all.m sets this environment variable
+% so s01..s05 write under tiny/ and never touch the real labels, features,
+% models or results. Raw data paths are unchanged.
+tiny_root = getenv('AUDIO_TINY_ROOT');
+if ~isempty(tiny_root)
+    cfg.data_dir      = fullfile(tiny_root, 'data');
+    cfg.processed_dir = fullfile(cfg.data_dir, 'processed');
+    cfg.processed_clips_dir = fullfile(cfg.processed_dir, 'clips');
+    cfg.labels_csv    = fullfile(cfg.data_dir, 'labels.csv');
+    cfg.features_mat  = fullfile(cfg.data_dir, 'features.mat');
+    cfg.models_dir    = fullfile(tiny_root, 'models');
+    cfg.model_file    = fullfile(cfg.models_dir, 'classifier.mat');
+    cfg.results_dir   = fullfile(tiny_root, 'results');
+    cfg.figures_dir   = fullfile(cfg.results_dir, 'figures');
+    cfg.tables_dir    = fullfile(cfg.results_dir, 'tables');
+    cfg.clean_metrics_csv = fullfile(cfg.tables_dir, 'clean_metrics.csv');
+    cfg.noise_robustness_csv = fullfile(cfg.tables_dir, 'noise_robustness.csv');
+end
+
 end

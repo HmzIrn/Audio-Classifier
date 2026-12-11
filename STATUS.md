@@ -1,4 +1,4 @@
-# STATUS — Sprint 2 complete
+# STATUS — Sprint 3 complete
 
 Last update: 2026-12-11. This is the hand-over note. `DECISIONS.md` is the
 source of truth.
@@ -7,8 +7,10 @@ source of truth.
 
 - `run_sprint(1)`: **39 passed, 0 failed, 0 incomplete**
 - `run_sprint(2)`: **23 passed, 0 failed, 0 incomplete**
-- Clean test accuracy: SVM 0.9630, MLP 0.9778. Validation chose the **SVM**
-  (0.9728 vs 0.9679), so `models/classifier.mat` is the SVM.
+- Clean test accuracy: SVM 0.9630, MLP 0.9778. Validation: SVM 0.9728, MLP
+  0.9679. `models/classifier.mat` is now the **MLP** because the assignment
+  brief requires a neural network; the SVM is the baseline in
+  `models/model_svm.mat` (see the DECISIONS.md Change log).
 - All exit artifacts exist (see list below).
 
 ## Environment facts
@@ -64,9 +66,49 @@ come from dataset artifacts (bandwidth, loudness, noise floor) rather than the
 sound type. The ablation supports this: 8 non-MFCC, non-pitch frame statistics
 still give 0.891 validation accuracy. The report must say this.
 
+## Sprint 3 progress
+
+- Step 0: `models/classifier.mat` is the MLP (brief requirement); the SVM
+  stays as the baseline. No Sprint 3 code or test uses Statistics toolbox
+  functions (no `gamrnd`, `kstest2`, `pdist2`, `datasample`, `randsample`,
+  `normpdf`).
+- Item 1 (noise models): `src/noise_models.m` and `src/add_noise.m` done.
+  `test_noise_models.m`: 9 passed. All generators are unit variance; measured
+  SNR matches the target. Nakagami m = 0.5 uses `randn.^2` (Gamma(1/2, 2)),
+  not `0.5*randn.^2`; the 0.5 factor would break Omega = 1 (see DECISIONS).
+- Item 2 (robustness): `scripts/s05_noise_robustness.m` and the logic
+  function `scripts/evaluate_noise_robustness.m` done. Table has 50 rows.
+  `test_robustness_pipeline.m`: 3 passed.
+- Item 3 (4 kHz experiment): `scripts/exp_bandlimit.m` done. Clean 0.9778,
+  band-limited 0.9210 (-5.7 points).
+- Item 4 (demo): `demo/classify_audio.m` and 10 test-split samples in
+  `demo/samples/` done.
+- Item 5 (run_all): done; tiny outputs go to `tiny/` (gitignored) through the
+  `AUDIO_TINY_ROOT` override in `config.m`.
+
+## Key Sprint 3 finding
+
+Noise robustness is poor. Only the 20 dB, filter-on conditions stay above the
+hard gate 0.75 (0.87-0.88). At 10 dB accuracy is about 0.56, and at 0 dB and
+below about 0.33: the model predicts nearly every clip as noise. The band-pass
+helps at 20 dB (0.70 filter off vs 0.87 filter on). The report must state this
+limitation; training on noisy copies would be the next improvement.
+
 ## Remaining work
 
-- Sprint 3 only (noise robustness, demo, packaging).
-- HUMAN: review the golden vector and figures, write theory notes and report,
-  prepare viva, install the Statistics toolbox if the team wants the exact
-  `fitcecoc`/`fitcnet` path.
+- All agent items are done. `run_sprint(3)`: **23 passed, 0 failed,
+  0 incomplete** (exit 0).
+
+## Final test counts
+
+- `run_sprint(1)`: 39 passed, 0 failed.
+- `run_sprint(2)`: 23 passed, 0 failed.
+- `run_sprint(3)`: 23 passed, 0 failed (classify_audio 5, demo parity 1,
+  noise models 9, package 5, robustness 3).
+
+## Remaining (human)
+
+- Review the golden vector and figures, write theory notes and the report,
+  prepare the viva, install the Statistics toolbox if the team wants the exact
+  `fitcecoc`/`fitcnet` path, record one self-made demo clip, and zip the
+  submission.

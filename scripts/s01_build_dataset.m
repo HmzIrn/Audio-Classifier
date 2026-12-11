@@ -340,7 +340,11 @@ end
 
 % -------------------------------------------------------------------------
 function rel = write_clip(x, className, split, idx, aug, fold, cfg)
-sub = fullfile('data', 'processed', 'clips', className, split);
+% Keep the stored path relative to the project root so s02 can rebuild it
+% with fullfile(cfg.root, filepath). In tiny mode the clips live under
+% tiny/data/processed/clips instead of data/processed/clips.
+rel_dir = strrep(cfg.processed_clips_dir, [cfg.root filesep], '');
+sub = fullfile(rel_dir, className, split);
 if strcmp(className, 'noise') && ~isempty(fold)
     sub = fullfile(sub, fold);
 end
