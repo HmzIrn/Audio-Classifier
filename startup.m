@@ -14,4 +14,5 @@ addpath(genpath(fullfile(root, 'src')));        % reusable functions
 addpath(genpath(fullfile(root, 'scripts')));    % s01..s05
 addpath(genpath(fullfile(root, 'tests')));      % tests and helpers
 addpath(fullfile(root, 'demo'));                % classify_audio.m
+addpath(genpath(fullfile(root, 'deploy', 'matlab')));  % AZ3166 deployment scripts
 end
