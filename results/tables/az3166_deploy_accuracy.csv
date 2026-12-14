@@ -1,0 +1,8 @@
+condition,accuracy
+clean_val,0.893827
+clean_test,0.883951
+gaussian_20,0.888889
+gaussian_10,0.869136
+gaussian_5,0.854321
+gaussian_0,0.837037
+gaussian_-5,0.753086
