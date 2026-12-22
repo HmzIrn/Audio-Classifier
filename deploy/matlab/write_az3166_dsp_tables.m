@@ -86,6 +86,9 @@ fprintf(fid, '#define AZ_PITCH_TONE_FRACTION   %.9g\n', cfg.pitch_tone_energy_fr
 fprintf(fid, '\n/* Guards: same numbers as config.m, in float32 */\n');
 fprintf(fid, '#define AZ_EPS                   %.9g\n', cfg.eps);
 fprintf(fid, '#define AZ_ZCR_THRESHOLD         %.9g\n', cfg.zcr_threshold);
+fprintf(fid, '\n/* Active-frame gating (config.m) */\n');
+fprintf(fid, '#define AZ_ACTIVE_GATE_DB        %.9g\n', cfg.active_gate_db);
+fprintf(fid, '#define AZ_ACTIVE_MIN_FRAMES     %d\n', cfg.active_min_frames);
 fprintf(fid, '\n/* Band-pass: %d second-order sections, then one gain.\n', size(f.sos, 1));
 fprintf(fid, ' * Each row is {b0, b1, b2, a1, a2} (a0 is 1), as MATLAB sosfilt uses\n');
 fprintf(fid, ' * them. az_dsp_cmsis.c negates a1 and a2 for the CMSIS kernel. */\n');

@@ -37,7 +37,7 @@ typedef struct {
     const int16_t *pcm;
     uint32_t n_samples;
     float mean_counts;      /* mean of the int16 samples                  */
-    float inv_scale;        /* 1 / (32768 * peak)                         */
+    float inv_scale;        /* 1 / peak (input normalized to [-1, 1])      */
 
     uint32_t produced;      /* filtered samples written to the ring       */
     az_biquad bp;
@@ -70,6 +70,14 @@ typedef struct {
     az_stats1 cent_st;
     az_stats1 f0_st;
     uint32_t voiced_count;
+
+    /* Second-pass active-frame gate (see deploy_features.m).  The first
+     * pass stores per-frame log10 energy; after finding the maximum, frames
+     * more than AZ_ACTIVE_GATE_DB below it are marked active. */
+    float frame_loge[AZ_N_FRAMES];
+    uint8_t active[AZ_N_FRAMES];
+    uint32_t active_count;
+    uint32_t pitch_active_count;
 } az_extractor;
 
 static az_extractor s_ext;
@@ -182,7 +190,9 @@ static void delta_for(az_extractor *e, uint32_t j)
         }
         e->delta[i] = acc / den;
     }
-    stats13_add(&e->dmfcc_st, e->delta);
+    if (e->active[j]) {
+        stats13_add(&e->dmfcc_st, e->delta);
+    }
 }
 
 static void process_mfcc_frame(az_extractor *e, uint32_t start)
@@ -194,6 +204,8 @@ static void process_mfcc_frame(az_extractor *e, uint32_t start)
     int prev_sign = 0;
     int crossings = 0;
     float num = 0.0f, den = 0.0f;
+    int active = (int)e->active[e->frames_added];
+    float logE = e->frame_loge[e->frames_added];
 
     /* Raw frame: ZCR, RMS and log energy use the un-windowed samples. */
     for (i = 0; i < AZ_FRAME_LEN; i++) {
@@ -250,11 +262,13 @@ static void process_mfcc_frame(az_extractor *e, uint32_t start)
         e->mfcc[b] = acc;
     }
 
-    stats13_add(&e->mfcc_st, e->mfcc);
-    stats1_add(&e->zcr_st, (double)zcr);
-    stats1_add(&e->rms_st, (double)sqrtf(sumsq / (float)AZ_FRAME_LEN));
-    stats1_add(&e->logE_st, (double)log10f(sumsq + AZ_EPS));
-    stats1_add(&e->cent_st, (den > 0.0f) ? (double)(num / den) : 0.0);
+    if (active) {
+        stats13_add(&e->mfcc_st, e->mfcc);
+        stats1_add(&e->zcr_st, (double)zcr);
+        stats1_add(&e->rms_st, (double)sqrtf(sumsq / (float)AZ_FRAME_LEN));
+        stats1_add(&e->logE_st, (double)logE);
+        stats1_add(&e->cent_st, (den > 0.0f) ? (double)(num / den) : 0.0);
+    }
 
     memcpy(e->mfcc_ring[e->frames_added % AZ_DELTA_RING], e->mfcc,
            sizeof(e->mfcc));
@@ -296,6 +310,11 @@ static void process_pitch_frame(az_extractor *e, uint32_t start)
     int above;
     int lag;
     float L;
+    int active = (int)e->active[e->frames_added - 1];
+
+    if (active) {
+        e->pitch_active_count++;
+    }
 
     for (i = 0; i < AZ_PITCH_FRAME_LEN; i++) {
         e->pframe[i] = ring_get(e, start + i);
@@ -405,8 +424,56 @@ static void process_pitch_frame(az_extractor *e, uint32_t start)
         }
     }
 
-    stats1_add(&e->f0_st, (double)((float)AZ_FS / L));
-    e->voiced_count++;
+    if (active) {
+        stats1_add(&e->f0_st, (double)((float)AZ_FS / L));
+        e->voiced_count++;
+    }
+}
+
+/* ------------------------------------------------------------------------ */
+/* Active-frame gate (first, energy-only pass)                              */
+/* ------------------------------------------------------------------------ */
+
+static void compute_active_frames(az_extractor *e)
+{
+    uint32_t f, i;
+    uint32_t max_idx = 0;
+    uint32_t count = 0;
+    float max_loge = 0.0f;
+    float thr;
+
+    e->produced = 0;
+    e->frames_added = 0;
+    az_biquad_reset(&e->bp);
+
+    for (f = 0; f < AZ_N_FRAMES; f++) {
+        uint32_t start = f * AZ_HOP_LEN;
+        float sumsq = 0.0f;
+        float loge;
+        stream_samples(e, start + AZ_FRAME_LEN);
+        for (i = 0; i < AZ_FRAME_LEN; i++) {
+            float v = ring_get(e, start + i);
+            sumsq += v * v;
+        }
+        loge = log10f(sumsq + AZ_EPS);
+        e->frame_loge[f] = loge;
+        if (f == 0 || loge > max_loge) {
+            max_loge = loge;
+            max_idx = f;
+        }
+    }
+
+    thr = max_loge - (float)AZ_ACTIVE_GATE_DB / 10.0f;
+    for (f = 0; f < AZ_N_FRAMES; f++) {
+        e->active[f] = (e->frame_loge[f] > thr) ? 1u : 0u;
+        count += e->active[f];
+    }
+    if (count < (uint32_t)AZ_ACTIVE_MIN_FRAMES) {
+        memset(e->active, 0, sizeof(e->active));
+        e->active[max_idx] = 1u;
+        count = 1;
+    }
+    e->active_count = count;
 }
 
 /* ------------------------------------------------------------------------ */
@@ -442,13 +509,16 @@ int az_features_extract(const int16_t *pcm, uint32_t n_samples,
     memset(&e->cent_st, 0, sizeof(e->cent_st));
     memset(&e->f0_st, 0, sizeof(e->f0_st));
     e->voiced_count = 0;
+    e->pitch_active_count = 0;
     e->frames_added = 0;
     e->produced = 0;
     e->pcm = pcm;
     e->n_samples = n_samples;
 
     /* DC removal and peak normalization, in the same order as
-     * deploy/matlab/deploy_features.m: work on int16 counts, scale once. */
+     * deploy/matlab/deploy_features.m: work on int16 counts, scale once to
+     * [-1, 1]. Dividing by 32768 as well would put the frame RMS below
+     * AZ_VOICING_RMS_THRESHOLD and zero out the pitch features. */
     for (i = 0; i < n_samples; i++) {
         sum += (int64_t)pcm[i];
     }
@@ -459,8 +529,14 @@ int az_features_extract(const int16_t *pcm, uint32_t n_samples,
             peak = fabs(d);
         }
     }
-    e->inv_scale = (peak > 0.0) ? (float)(1.0 / (32768.0 * peak)) : 0.0f;
+    e->inv_scale = (peak > 0.0) ? (float)(1.0 / peak) : 0.0f;
 
+    /* First pass: frame energies and active mask. */
+    compute_active_frames(e);
+
+    /* Second pass: full feature extraction on the active frames. */
+    e->produced = 0;
+    e->frames_added = 0;
     az_biquad_reset(&e->bp);
 
     for (f = 0; f < AZ_N_FRAMES; f++) {
@@ -494,6 +570,8 @@ int az_features_extract(const int16_t *pcm, uint32_t n_samples,
     out[59] = (float)stats1_std(&e->cent_st);
     out[60] = (float)stats1_mean(&e->f0_st);
     out[61] = (float)stats1_std(&e->f0_st);
-    out[62] = (float)e->voiced_count / (float)AZ_N_PITCH_FRAMES;
+    out[62] = (e->pitch_active_count > 0)
+            ? (float)e->voiced_count / (float)e->pitch_active_count
+            : 0.0f;
     return 1;
 }

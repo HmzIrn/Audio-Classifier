@@ -21,7 +21,12 @@ function f = deploy_features(pcm, cfg)
 %          13 MFCCs from ONE 512-point real FFT
 %     4. delta-MFCC over +/-2 frames with edge clamping
 %     5. pitch on 640-sample frames, hop 160, 297 frames
-%     6. mean/std over frames (N-1 denominator, like MATLAB std)
+%     6. active-frame gate: keep frames within cfg.active_gate_db of the
+%        loudest frame's log10 energy (fallback: loudest frame when fewer
+%        than cfg.active_min_frames survive)
+%     7. mean/std over the same active frames (N-1 denominator, like MATLAB
+%        std); delta-MFCC and pitch are computed on the full stream first
+%        (and pitch/voiced ratio uses active pitch frames only)
 
 if nargin < 2 || isempty(cfg)
     cfg = az3166_cfg();
@@ -34,14 +39,15 @@ if numel(pcm) ~= cfg.clip_samples
 end
 
 %% 1. DC removal and peak normalization (identical arithmetic in C) --------
-% The device works on int16 counts, so the normalization is done on counts
-% and only then scaled by 1/(32768*peak). Keeping the same order makes the
-% rounding identical.
+% The device works on int16 counts: subtract the mean, then divide by the
+% peak so the signal sits in [-1, 1], exactly like load_audio.m. The earlier
+% 1/(32768*peak) scaling left the frame RMS near 1e-6, below the pitch
+% voicing threshold, so features 61-63 were always zero on the device.
 m = mean(pcm);
 d = pcm - m;
 peak = max(abs(d));
 if peak > 0
-    x = d / (32768 * peak);
+    x = d / peak;
 else
     x = zeros(numel(d), 1);         % silent capture: zeros, never NaN
 end
@@ -110,23 +116,38 @@ end
 %% 4. Pitch on 640-sample frames (297 frames) ------------------------------
 [f0, voiced] = deploy_pitch(x, cfg);
 
-%% 5. Assemble in the fixed order (DECISIONS.md section 2) -----------------
-f = zeros(1, cfg.N_FEATURES);
-f(1:13)  = mean(C, 1);
-f(14:26) = std(C, 0, 1);
-f(27:39) = mean(Dm, 1);
-f(40:52) = std(Dm, 0, 1);
-f(53)    = mean(zcr);
-f(54)    = std(zcr);
-f(55)    = mean(rms);
-f(56)    = std(rms);
-f(57)    = mean(log_energy);
-f(58)    = std(log_energy);
-f(59)    = mean(centroid);
-f(60)    = std(centroid);
-if any(voiced)
-    f(61) = mean(f0(voiced));
-    f(62) = std(f0(voiced));
+%% 5. Active-frame gate ----------------------------------------------------
+% Only frames within active_gate_db of the loudest frame contribute to the
+% clip statistics.  This keeps leading room tone / long pauses from
+% dominating the mean and variance; the full-stream delta-MFCC and pitch are
+% already computed and are only aggregated over these frames.
+gate_margin = cfg.active_gate_db / 10;            % log10(energy) units
+act = log_energy > (max(log_energy) - gate_margin);
+if sum(act) < cfg.active_min_frames
+    [~, imax] = max(log_energy);                  % first max, like C
+    act = false(n_frames, 1);
+    act(imax) = true;
 end
-f(63) = mean(voiced);
+
+%% 6. Assemble in the fixed order (DECISIONS.md section 2) -----------------
+f = zeros(1, cfg.N_FEATURES);
+f(1:13)  = mean(C(act, :), 1);
+f(14:26) = std(C(act, :), 0, 1);
+f(27:39) = mean(Dm(act, :), 1);
+f(40:52) = std(Dm(act, :), 0, 1);
+f(53)    = mean(zcr(act));
+f(54)    = std(zcr(act));
+f(55)    = mean(rms(act));
+f(56)    = std(rms(act));
+f(57)    = mean(log_energy(act));
+f(58)    = std(log_energy(act));
+f(59)    = mean(centroid(act));
+f(60)    = std(centroid(act));
+actp = act(1:min(numel(f0), n_frames));
+voiced_act = voiced(:) & actp;
+if any(voiced_act)
+    f(61) = mean(f0(voiced_act));
+    f(62) = std(f0(voiced_act));
+end
+f(63) = sum(voiced_act) / max(sum(actp), 1);
 end

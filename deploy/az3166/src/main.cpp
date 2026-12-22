@@ -33,11 +33,15 @@ static AudioClass &Audio = AudioClass::getInstance();
 #define PROGRESS_MS   100
 #define CHUNK_BYTES   512          /* bytes per audio callback */
 
-/* The NAU88C10 is mono, but the I2S stream can carry interleaved left/right
- * pairs. If the recorded audio sounds distorted or plays at half speed, set
- * this to 1: the callback then averages each pair instead of taking every
- * sample. */
-#define RECORD_STEREO_PAIRS 0
+/* AudioClassV2::format() always configures the I2S link as stereo, so every
+ * DMA buffer carries interleaved left/right int16 pairs (128 frames per
+ * 512-byte chunk), even though the NAU88C10 microphone path is mono.
+ * Averaging each pair yields one true 16 kHz mono sample per stereo frame.
+ * Leaving this at 0 consumes both channels as if they were consecutive mono
+ * samples: a "3 s" capture fills 48000 int16 in ~1.5 s and the audio is
+ * time-compressed/sample-and-held, so the features do not match the 16 kHz
+ * clips the model was trained on. */
+#define RECORD_STEREO_PAIRS 1
 
 enum AzState {
     ST_IDLE,
@@ -98,20 +102,25 @@ static bool button_pressed(uint32_t pin)
 
 static void show_idle(void)
 {
+    char line[24];
+    snprintf(line, sizeof(line), "Press A: Record %.0fs",
+             (double)AZ_CLIP_SAMPLES / (double)AZ_FS);
     Screen.clean();
     Screen.print(0, "Audio Classifier");
-    Screen.print(2, "Press A: Record 3s");
+    Screen.print(2, line);
 }
 
 static void show_recording(uint32_t filled)
 {
     char line[24];
-    snprintf(line, sizeof(line), "%.1f / 3.0 s", (double)filled / AZ_FS);
+    snprintf(line, sizeof(line), "%.1f / %.1f s",
+             (double)filled / (double)AZ_FS,
+             (double)AZ_CLIP_SAMPLES / (double)AZ_FS);
     Screen.print(1, line);
     Screen.print(2, "B: cancel          ");
 }
 
-/* Capture 3 s. Returns false when the user cancelled with button B. */
+/* Capture AZ_CLIP_SAMPLES mono samples. Returns false when cancelled. */
 static bool record_clip(void)
 {
     int16_t *pcm = az_pipeline_buffer();
@@ -144,7 +153,7 @@ static bool record_clip(void)
     Audio.stop();
 
     /* A short capture (button released early, DMA glitch) is zero-padded so
-     * the pipeline always gets a full 3 s buffer. */
+     * the pipeline always gets the full clip buffer. */
     if (!cancelled && s_filled < AZ_CLIP_SAMPLES) {
         memset(pcm + s_filled, 0,
                (AZ_CLIP_SAMPLES - s_filled) * sizeof(int16_t));

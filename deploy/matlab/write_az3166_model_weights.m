@@ -32,10 +32,10 @@ fprintf(fid, ' * Network: %d features -> %d (tanh) -> %d (tanh) -> %d (softmax)\
 fprintf(fid, ' * Class order: %s\n', strjoin(cfg.classes, ', '));
 fprintf(fid, ' * Standardization: z = (x - mu) * inv_sigma. mu and sigma come from\n');
 fprintf(fid, ' * the TRAIN rows only.\n');
-fprintf(fid, ' * Training rows: %d (clean + augmented + one noisy copy each), seed %d.\n', ...
-    n_train, cfg.seed);
-fprintf(fid, ' * Accuracy on the causal deployment features: val %.4f, test %.4f.\n', ...
-    val_acc, test_acc);
+fprintf(fid, ' * Training rows: %d (clean + project-augmented + noisy +\n', n_train);
+fprintf(fid, ' *   domain-augmented microphone/channel copies), seed %d.\n', cfg.seed);
+fprintf(fid, ' * Accuracy on the active-gated causal deployment features:\n');
+fprintf(fid, ' *   val %.4f, test %.4f.\n', val_acc, test_acc);
 fprintf(fid, ' */\n\n');
 fprintf(fid, '#ifndef AZ_MODEL_WEIGHTS_H\n#define AZ_MODEL_WEIGHTS_H\n\n');
 fprintf(fid, '#include "dsp_tables.h"   /* AZ_N_FEATURES */\n\n');

@@ -42,6 +42,10 @@
 #define AZ_EPS                   1.1920929e-07
 #define AZ_ZCR_THRESHOLD         1e-11
 
+/* Active-frame gating (config.m) */
+#define AZ_ACTIVE_GATE_DB        20
+#define AZ_ACTIVE_MIN_FRAMES     5
+
 /* Band-pass: 4 second-order sections, then one gain.
  * Each row is {b0, b1, b2, a1, a2} (a0 is 1), as MATLAB sosfilt uses
  * them. az_dsp_cmsis.c negates a1 and a2 for the CMSIS kernel. */
