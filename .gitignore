@@ -7,3 +7,9 @@ data/processed/
 
 # Tiny smoke-test outputs from scripts/run_all.m.
 tiny/
+
+# Build artifacts (never committed).
+.pio/
+/build/
+deploy/az3166/.pio/
+deploy/az3166/build/

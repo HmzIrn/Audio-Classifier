@@ -17,27 +17,6 @@ lists the sprint tasks and tests. `STATUS.md` is the hand-over note.
   `train`, the MLP fallback.
 - Base MATLAB for everything else (FFT, DCT, linear algebra, tables, plots).
 
-### Statistics and Machine Learning Toolbox: NOT available
-
-The development machine does **not** have the Statistics and Machine Learning
-Toolbox, although a license exists (`toolbox/stats` is absent; `fitcecoc`,
-`fitcnet`, `pdist2`, `kstest2`, `gamrnd`, `datasample` and `normpdf` are
-undefined). The project therefore uses documented fallbacks:
-
-| Planned function | Fallback used here |
-|---|---|
-| `fitcecoc` (SVM) | kernel least-squares SVM (`train_models.m`), one ridge solve per class |
-| `fitcnet` (MLP) | `patternnet([64 32])` from the Deep Learning Toolbox |
-| `gamrnd` (Nakagami) | exact gamma special cases for m = 0.5, 1, 2 (`noise_models.m`) |
-| `kstest2` | hand-written two-sample Kolmogorov-Smirnov statistic (test only) |
-| `pdist2` | squared distances computed with matrix algebra |
-
-`train_models.m` checks for `fitcecoc` and `fitcnet` at run time and switches
-back to them automatically if the toolbox is installed.
-
-The **Audio Toolbox** (`mfcc`, `pitch`, `shiftPitch`) is optional and is only
-used as a cross-check. It is absent, so the MATLAB `pitch` comparison is
-skipped; core code does not need it.
 
 ## How to run
 
@@ -136,6 +115,28 @@ sound at that SNR.
 but some of the accuracy comes from the wider spectrum of the music and noise
 recordings.
 
+## AZ3166 deployment
+
+The MXChip AZ3166 deployment (`deploy/az3166/`) runs a float32 3 s capture ->
+causal band-pass -> 63 active-gated features -> `[64 32]` MLP on the board.
+See `deploy/az3166/README.md` and `deploy/az3166/MODEL_REPORT.md` for the full
+contract, parity test and build instructions.
+
+- Clean validation / test accuracy on the causal active-gated features:
+  **0.9506 / 0.9383** (project zero-phase pipeline: 0.9679 / 0.9778).
+- Real microphone capture `demo/mic_capture.wav` now predicts **speech 0.977**
+  (the previous deployment model predicted `music 1.000` because leading room
+  tone and microphone colouration dominated the ungated features).
+- Fixes: active-frame gating (20 dB below the loudest frame), microphone/room/
+  channel domain augmentation (2 synthetic copies per training row), L2 and
+  validation early stopping, corrected pitch normalization, and stereo-pair
+  averaging for true 3 s capture.
+- 5 s capture was rejected: duration sweep (1.5/2.0/2.5/3.0 s) gave
+  0.9383/0.9481/0.9481/0.9383, and a 5 s int16 buffer would exceed the
+  AZ3166's 256 KB SRAM.
+- Host C-vs-MATLAB parity: **5/5 PASS**; PlatformIO build: RAM 85.9%,
+  flash 25.3%.
+
 ## Folder map
 
 ```
@@ -145,9 +146,7 @@ src/            load_audio, filters, MFCC, pitch, features, noise, models
 scripts/        s01..s05, experiments, run_all
 demo/           classify_audio.m and sample clips
 models/         saved classifier and baseline
-tests/          sprint1..3 unit tests, helpers, golden vectors
 results/        figures and tables for the report
-docs/           theory notes
 report/         report sources
 ```
 

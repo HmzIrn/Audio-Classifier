@@ -132,6 +132,37 @@ limitation; training on noisy copies would be the next improvement.
   cleanup: `run_sprint(1)` 39, `run_sprint(2)` 23, `run_sprint(3)` 23
   passed, 0 failed. Commit `e5b9cc5`.
 
+## AZ3166 deployment update (2026-12-22)
+
+- Diagnosed the hardware speech/music failure: the old model relied on
+  recording conditions and leading ~1 s room tone/low-frequency microphone
+  colouration; on `demo/mic_capture.wav` it predicted `music 0.999`. Earlier
+  pitch-scaling and stereo-capture bugs were already fixed.
+- Added active-frame gating (`cfg.active_gate_db = 20`,
+  `cfg.active_min_frames = 5`) to both `deploy_features.m` and
+  `az_features.c` (two-pass extractor; exact MATLAB/C agreement), plus
+  domain augmentation `deploy_domain_augment.m` (2 synthetic mic/room/channel
+  copies per train row), `cfg.mlp_l2_lambda = 1e-4` and clean-validation early
+  stopping (`cfg.mlp_max_fail = 20`).
+- Retrained/exported `models/model_az3166_deploy.mat`: clean validation 0.9506,
+  test 0.9383; noisy test 0.9358/0.9383/0.9432/0.9210/0.8519 at 20/10/5/0/-5
+  dB; synthetic low-pass 2500/1500/800/500 Hz = 0.9185/0.9235/0.9309/0.9012,
+  band-pass 300-3400 Hz = 0.7975, 1 s leading silence = 0.9481. Real mic
+  capture predicts **speech 0.977** (robust to skipping 0.8-1.0 s or 200 Hz
+  high-pass).
+- Duration sweep with the production model: 1.5/2.0/2.5/3.0 s =
+  0.9383/0.9481/0.9481/0.9383. Kept 3 s; a 5 s int16 buffer would need ~289 KB
+  RAM > 256 KB SRAM.
+- Host parity harness passes **5/5** (`max |dP|` 3.6e-6). PlatformIO firmware
+  builds successfully: RAM 225,244 B (85.9%), flash 265,200 B (25.3%).
+  Physical board flashing/bench test still not done here.
+- What separates speech/music on these features: speech alternates voiced
+  vowels and quiet/unvoiced consonants (rapid energy/MFCC/formant modulation,
+  pauses, pitch present only on a subset of frames) while music is sustained
+  harmonic structure (steadier energy/spectrum, stable pitch, high voiced
+  ratio, rhythmic/low-frequency regularity); noise lacks stable formants or
+  harmonic pitch.
+
 ## Remaining (human)
 
 - Review the golden vector and figures, write theory notes and the report,
